@@ -33,7 +33,8 @@ function onSearch() {
       <!-- AppNav -->
       <nav
         aria-label="Main navigation"
-        class="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-surface/80 backdrop-blur-sm"
+        class="flex items-center justify-between px-6 py-4 border-b border-accent-green/10 bg-bg-elevated/40 backdrop-blur-md"
+        style="box-shadow: 0 1px 8px rgba(0,0,0,0.3), 0 1px 0 rgba(93,187,99,0.06)"
       >
         <RouterLink
           to="/"
