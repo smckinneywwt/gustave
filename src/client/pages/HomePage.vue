@@ -4,11 +4,33 @@ import { RouterLink, useRouter } from 'vue-router';
 
 const router = useRouter();
 const poSearch = ref('');
+const isSearching = ref(false);
+const searchError = ref('');
 
-function onSearch() {
+async function onSearch() {
   const value = poSearch.value.trim();
-  if (value) {
+  if (!value) return;
+
+  searchError.value = '';
+  isSearching.value = true;
+
+  try {
+    const res = await fetch(`/api/purchase-orders/${encodeURIComponent(value)}`);
+    if (res.status === 404) {
+      searchError.value = `No purchase order found for "${value}".`;
+      return;
+    }
+    if (!res.ok) {
+      searchError.value = 'Something went wrong. Please try again.';
+      return;
+    }
     router.push(`/receiving/${encodeURIComponent(value)}`);
+  }
+  catch {
+    searchError.value = 'Could not connect to the server. Please try again.';
+  }
+  finally {
+    isSearching.value = false;
   }
 }
 </script>
@@ -148,24 +170,42 @@ function onSearch() {
                   v-model="poSearch"
                   type="text"
                   placeholder="Enter PO number..."
-                  class="w-full h-14 pl-12 pr-4 rounded-l-lg border border-r-0 border-white/15
-                         bg-bg-elevated text-text-primary font-data text-base tracking-wide
-                         placeholder:text-text-primary/30
-                         focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green
-                         transition-colors duration-200"
+                  :aria-invalid="!!searchError || undefined"
+                  aria-describedby="po-search-error"
+                  :class="[
+                    'w-full h-14 pl-12 pr-4 rounded-l-lg border border-r-0',
+                    'bg-bg-elevated text-text-primary font-data text-base tracking-wide',
+                    'placeholder:text-text-primary/30',
+                    'focus:outline-none focus:ring-1',
+                    'transition-colors duration-200',
+                    searchError
+                      ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500'
+                      : 'border-white/15 focus:border-accent-green focus:ring-accent-green',
+                  ]"
+                  @input="searchError = ''"
                 >
               </div>
 
               <button
                 type="submit"
+                :disabled="isSearching"
                 class="h-14 px-6 rounded-r-lg bg-accent-green text-bg-primary font-display font-bold text-sm uppercase tracking-widest
                        hover:bg-accent-green/85 active:bg-accent-green/70
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary
-                       transition-all duration-200 whitespace-nowrap"
+                       transition-all duration-200 whitespace-nowrap
+                       disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Look Up
+                {{ isSearching ? 'Looking up…' : 'Look Up' }}
               </button>
             </form>
+            <span
+              v-if="searchError"
+              id="po-search-error"
+              role="alert"
+              class="mt-2 block text-sm text-red-400 font-display"
+            >
+              {{ searchError }}
+            </span>
           </div>
         </section>
 
