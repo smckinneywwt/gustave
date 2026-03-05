@@ -3,6 +3,8 @@ import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
 import AppButton from '../components/ui/AppButton.vue';
+import AppFilterButton from '../components/ui/AppFilterButton.vue';
+import AppInput from '../components/ui/AppInput.vue';
 import type { PurchaseOrderSummary } from '../types/index.js';
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'received';
@@ -126,15 +128,13 @@ onMounted(fetchPurchaseOrders);
           aria-label="Search and filter controls"
         >
           <!-- Search Input -->
-          <div>
-            <label
-              for="po-search"
-              class="block font-display text-xs font-semibold uppercase tracking-wider text-text-primary/60 mb-2"
+          <div class="max-w-md">
+            <AppInput
+              v-model="searchQuery"
+              label="Search"
+              placeholder="Filter by PO number or character..."
             >
-              Search
-            </label>
-            <div class="relative max-w-md">
-              <div class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-primary/40">
+              <template #icon>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   class="w-4 h-4"
@@ -158,19 +158,8 @@ onMounted(fetchPurchaseOrders);
                     y2="16.65"
                   />
                 </svg>
-              </div>
-              <input
-                id="po-search"
-                v-model="searchQuery"
-                type="text"
-                placeholder="Filter by PO number or character..."
-                class="w-full h-10 pl-10 pr-4 rounded-lg border border-white/15
-                       bg-bg-elevated text-text-primary font-data text-sm tracking-wide
-                       placeholder:text-text-primary/30
-                       focus:outline-none focus:border-accent-green focus:ring-1 focus:ring-accent-green
-                       transition-colors duration-200"
-              >
-            </div>
+              </template>
+            </AppInput>
           </div>
 
           <!-- Status Filter Tabs -->
@@ -179,23 +168,14 @@ onMounted(fetchPurchaseOrders);
             aria-label="Filter by status"
             class="flex gap-2"
           >
-            <button
+            <AppFilterButton
               v-for="filter in statusFilters"
               :key="filter.value"
-              type="button"
-              :class="[
-                'px-4 py-1.5 rounded-full font-display text-xs font-semibold uppercase tracking-wider',
-                'border transition-colors duration-200',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
-                activeFilter === filter.value
-                  ? 'bg-accent-green/15 text-accent-green border-accent-green/40'
-                  : 'bg-transparent text-text-primary/50 border-white/10 hover:text-text-primary hover:border-white/20',
-              ]"
-              :aria-pressed="activeFilter === filter.value"
+              :active="activeFilter === filter.value"
               @click="activeFilter = filter.value"
             >
               {{ filter.label }}
-            </button>
+            </AppFilterButton>
           </div>
         </section>
 
