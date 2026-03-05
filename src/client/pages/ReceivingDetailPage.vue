@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
+import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import TriforceRule from '../components/ui/TriforceRule.vue';
-import type { Character, Item } from '../types';
+import type { Character, Item, WarehouseLocation } from '../types';
 
 type LineItem = {
   id: number;
@@ -24,10 +25,32 @@ type PurchaseOrderDetail = {
   items: LineItem[];
 };
 
+type ReceivingLine = {
+  purchaseOrderItemId: number;
+  itemName: string;
+  quantityOrdered: number;
+  quantityReceived: number;
+  remaining: number;
+  quantityToReceive: number;
+  warehouseLocationId: number | null;
+};
+
 const route = useRoute();
 const po = ref<PurchaseOrderDetail | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
+
+// Receiving mode state
+const isReceiving = ref(false);
+const isReviewing = ref(false);
+const receivingLines = ref<ReceivingLine[]>([]);
+const warehouseLocations = ref<WarehouseLocation[]>([]);
+const receiptNotes = ref('');
+const submitError = ref<string | null>(null);
+const isSubmitting = ref(false);
+
+const newReceiptButton = ref<InstanceType<typeof AppButton> | null>(null);
+const receivingSection = ref<HTMLElement | null>(null);
 
 const totalProgress = computed(() => {
   if (!po.value || po.value.items.length === 0) return 0;
@@ -39,7 +62,11 @@ const totalProgress = computed(() => {
 
 const progressCircumference = 2 * Math.PI * 24;
 
-onMounted(async () => {
+const hasReceivableLines = computed(() =>
+  receivingLines.value.some((line) => line.quantityToReceive > 0),
+);
+
+async function fetchPurchaseOrder() {
   const poNumber = route.params.poNumber as string;
 
   try {
@@ -62,7 +89,124 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(fetchPurchaseOrder);
+
+async function enterReceivingMode() {
+  submitError.value = null;
+
+  // Fetch warehouse locations
+  try {
+    const res = await fetch('/api/warehouse-locations');
+    if (!res.ok) {
+      submitError.value = 'Failed to load warehouse locations';
+      return;
+    }
+    const json = await res.json() as { data: WarehouseLocation[] };
+    warehouseLocations.value = json.data;
+  } catch {
+    submitError.value = 'Failed to load warehouse locations';
+    return;
+  }
+
+  // Build receiving lines from PO items with remaining quantity
+  if (po.value) {
+    receivingLines.value = po.value.items.map((line) => {
+      const remaining = line.quantityOrdered - line.quantityReceived;
+      return {
+        purchaseOrderItemId: line.id,
+        itemName: line.item.name,
+        quantityOrdered: line.quantityOrdered,
+        quantityReceived: line.quantityReceived,
+        remaining,
+        quantityToReceive: remaining > 0 ? 1 : 0,
+        warehouseLocationId: line.warehouseLocationId,
+      };
+    });
+  }
+
+  receiptNotes.value = '';
+  isReceiving.value = true;
+  isReviewing.value = false;
+
+  await nextTick();
+  receivingSection.value?.focus();
+}
+
+function cancelReceiving() {
+  isReceiving.value = false;
+  isReviewing.value = false;
+  submitError.value = null;
+
+  nextTick(() => {
+    const btn = newReceiptButton.value?.$el as HTMLElement | undefined;
+    btn?.focus();
+  });
+}
+
+function enterReview() {
+  submitError.value = null;
+  isReviewing.value = true;
+
+  nextTick(() => {
+    receivingSection.value?.focus();
+  });
+}
+
+function backToForm() {
+  isReviewing.value = false;
+
+  nextTick(() => {
+    receivingSection.value?.focus();
+  });
+}
+
+const linesToSubmit = computed(() =>
+  receivingLines.value.filter((line) => line.quantityToReceive > 0),
+);
+
+async function confirmReceipt() {
+  if (!po.value || isSubmitting.value) return;
+
+  isSubmitting.value = true;
+  submitError.value = null;
+
+  const body = {
+    lines: linesToSubmit.value.map((line) => ({
+      purchaseOrderItemId: line.purchaseOrderItemId,
+      quantity: line.quantityToReceive,
+    })),
+    notes: receiptNotes.value.trim() || null,
+  };
+
+  try {
+    const res = await fetch(
+      `/api/purchase-orders/${encodeURIComponent(po.value.poNumber)}/receive`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+    );
+
+    if (!res.ok) {
+      const json = await res.json() as { error?: string };
+      submitError.value = json.error ?? 'Failed to submit receipt';
+      return;
+    }
+
+    // Success — re-fetch PO data and exit receiving mode
+    isReceiving.value = false;
+    isReviewing.value = false;
+    loading.value = true;
+    await fetchPurchaseOrder();
+  } catch {
+    submitError.value = 'Failed to submit receipt. Please try again.';
+  } finally {
+    isSubmitting.value = false;
+  }
+}
 
 function receivedColorClass(line: LineItem): string {
   if (line.quantityReceived >= line.quantityOrdered) return 'text-accent-green';
@@ -362,6 +506,216 @@ function formatDate(dateStr: string): string {
               </table>
             </div>
           </section>
+
+          <!-- New Receipt Button -->
+          <div
+            v-if="po.status !== 'received' && !isReceiving"
+            class="mt-6"
+          >
+            <AppButton
+              ref="newReceiptButton"
+              @click="enterReceivingMode"
+            >
+              New Receipt
+            </AppButton>
+          </div>
+
+          <!-- Receiving Mode -->
+          <section
+            v-if="isReceiving"
+            ref="receivingSection"
+            tabindex="-1"
+            aria-label="Receiving mode"
+            class="mt-6 detail-receiving focus-visible:outline-none"
+          >
+            <!-- Error banner -->
+            <div
+              v-if="submitError"
+              role="alert"
+              class="mb-4 rounded-lg border border-accent-red/30 bg-accent-red/10 px-4 py-3 text-sm text-accent-red font-data"
+            >
+              {{ submitError }}
+            </div>
+
+            <!-- Receiving Form -->
+            <AppCard
+              v-if="!isReviewing"
+              title="Receive Items"
+            >
+              <div class="space-y-4">
+                <div
+                  v-for="line in receivingLines"
+                  :key="line.purchaseOrderItemId"
+                  class="rounded-lg border px-4 py-3"
+                  :class="line.remaining > 0
+                    ? 'border-border bg-bg-elevated/30'
+                    : 'border-border/50 bg-bg-elevated/10 opacity-50'"
+                >
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                    <!-- Item info -->
+                    <div class="flex-1 min-w-0">
+                      <p class="font-data text-sm text-text-primary font-semibold truncate">
+                        {{ line.itemName }}
+                      </p>
+                      <p class="font-data text-xs text-text-primary/50 mt-0.5">
+                        Ordered: {{ line.quantityOrdered }} / Received: {{ line.quantityReceived }}
+                        <span
+                          v-if="line.remaining > 0"
+                          class="text-accent-gold"
+                        >
+                          ({{ line.remaining }} remaining)
+                        </span>
+                        <span
+                          v-else
+                          class="text-accent-green"
+                        >
+                          (complete)
+                        </span>
+                      </p>
+                    </div>
+
+                    <!-- Quantity input + Location select -->
+                    <div
+                      v-if="line.remaining > 0"
+                      class="flex items-end gap-3 shrink-0"
+                    >
+                      <div>
+                        <label
+                          :for="`qty-${line.purchaseOrderItemId}`"
+                          class="block font-display text-xs font-semibold uppercase tracking-wider text-text-primary/60 mb-1"
+                        >
+                          Qty
+                        </label>
+                        <input
+                          :id="`qty-${line.purchaseOrderItemId}`"
+                          v-model.number="line.quantityToReceive"
+                          type="number"
+                          :min="0"
+                          :max="line.remaining"
+                          class="w-20 h-10 rounded-lg border border-border bg-bg-elevated px-3 text-text-primary font-data text-sm
+                                 focus:outline-none focus:ring-1 focus:border-accent-green focus:ring-accent-green transition-colors duration-200"
+                        >
+                      </div>
+
+                      <div>
+                        <label
+                          :for="`loc-${line.purchaseOrderItemId}`"
+                          class="block font-display text-xs font-semibold uppercase tracking-wider text-text-primary/60 mb-1"
+                        >
+                          Location
+                        </label>
+                        <select
+                          :id="`loc-${line.purchaseOrderItemId}`"
+                          v-model.number="line.warehouseLocationId"
+                          class="h-10 rounded-lg border border-border bg-bg-elevated px-3 pr-8 text-text-primary font-data text-sm
+                                 focus:outline-none focus:ring-1 focus:border-accent-green focus:ring-accent-green transition-colors duration-200
+                                 appearance-none cursor-pointer"
+                        >
+                          <option
+                            :value="null"
+                            class="bg-bg-elevated"
+                          >
+                            Select location
+                          </option>
+                          <option
+                            v-for="loc in warehouseLocations"
+                            :key="loc.id"
+                            :value="loc.id"
+                            class="bg-bg-elevated"
+                          >
+                            {{ loc.name }} ({{ loc.zone }})
+                          </option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <template #footer>
+                <div class="flex items-center gap-3">
+                  <AppButton
+                    :disabled="!hasReceivableLines"
+                    @click="enterReview"
+                  >
+                    Review
+                  </AppButton>
+                  <AppButton
+                    variant="ghost"
+                    @click="cancelReceiving"
+                  >
+                    Cancel
+                  </AppButton>
+                </div>
+              </template>
+            </AppCard>
+
+            <!-- Review Summary -->
+            <AppCard
+              v-else
+              title="Review Receipt"
+            >
+              <div class="space-y-3">
+                <div
+                  v-for="line in linesToSubmit"
+                  :key="line.purchaseOrderItemId"
+                  class="flex items-center justify-between rounded-lg border border-border bg-bg-elevated/30 px-4 py-3"
+                >
+                  <div>
+                    <p class="font-data text-sm text-text-primary font-semibold">
+                      {{ line.itemName }}
+                    </p>
+                    <p
+                      v-if="line.warehouseLocationId"
+                      class="font-data text-xs text-text-primary/50 mt-0.5"
+                    >
+                      Location: {{ warehouseLocations.find((l) => l.id === line.warehouseLocationId)?.name ?? 'Unknown' }}
+                    </p>
+                  </div>
+                  <span class="font-data text-sm text-accent-green font-semibold">
+                    +{{ line.quantityToReceive }}
+                  </span>
+                </div>
+
+                <!-- Notes -->
+                <div class="pt-2">
+                  <label
+                    for="receipt-notes"
+                    class="block font-display text-xs font-semibold uppercase tracking-wider text-text-primary/60 mb-2"
+                  >
+                    Notes (optional)
+                  </label>
+                  <textarea
+                    id="receipt-notes"
+                    v-model="receiptNotes"
+                    rows="3"
+                    placeholder="Add any notes about this receipt..."
+                    class="w-full rounded-lg border border-border bg-bg-elevated px-4 py-3 text-text-primary font-data text-sm
+                           placeholder:text-text-primary/30 resize-none
+                           focus:outline-none focus:ring-1 focus:border-accent-green focus:ring-accent-green transition-colors duration-200"
+                  />
+                </div>
+              </div>
+
+              <template #footer>
+                <div class="flex items-center gap-3">
+                  <AppButton
+                    :disabled="isSubmitting"
+                    @click="confirmReceipt"
+                  >
+                    {{ isSubmitting ? 'Submitting...' : 'Confirm Receipt' }}
+                  </AppButton>
+                  <AppButton
+                    variant="ghost"
+                    :disabled="isSubmitting"
+                    @click="backToForm"
+                  >
+                    Back
+                  </AppButton>
+                </div>
+              </template>
+            </AppCard>
+          </section>
         </template>
       </div>
     </div>
@@ -390,6 +744,10 @@ function formatDate(dateStr: string): string {
   .detail-items {
     animation: fade-up 0.5s ease-out both;
     animation-delay: 0.2s;
+  }
+
+  .detail-receiving {
+    animation: fade-up 0.4s ease-out both;
   }
 }
 
