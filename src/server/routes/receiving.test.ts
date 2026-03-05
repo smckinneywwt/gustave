@@ -88,6 +88,12 @@ describe('POST /api/purchase-orders/:poNumber/receive', () => {
     resetPO('PO-HYR-002', PO_HYR_002_SEEDS.status, PO_HYR_002_SEEDS.items);
   });
 
+  afterEach(() => {
+    resetPO('PO-HYR-004', PO_HYR_004_SEEDS.status, PO_HYR_004_SEEDS.items);
+    resetPO('PO-HYR-005', PO_HYR_005_SEEDS.status, PO_HYR_005_SEEDS.items);
+    resetPO('PO-HYR-002', PO_HYR_002_SEEDS.status, PO_HYR_002_SEEDS.items);
+  });
+
   it('returns 201 with correct receipt shape on successful receive', async () => {
     const res = await request(app)
       .post('/api/purchase-orders/PO-HYR-004/receive')
