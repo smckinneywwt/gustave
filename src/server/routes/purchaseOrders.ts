@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { count, eq, sql, sum } from 'drizzle-orm';
+import { count, eq, sum } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
   purchaseOrders,
@@ -442,17 +442,20 @@ router.post('/:poNumber/receive', async (req, res) => {
 
   // Validate request body
   if (!body.lines || !Array.isArray(body.lines) || body.lines.length === 0) {
-    res.status(400).json({ error: 'lines must be a non-empty array' });
+    res.status(400)
+      .json({ error: 'lines must be a non-empty array' });
     return;
   }
 
   for (const line of body.lines) {
     if (!line.purchaseOrderItemId || typeof line.purchaseOrderItemId !== 'number') {
-      res.status(400).json({ error: 'Each line must have a valid purchaseOrderItemId' });
+      res.status(400)
+        .json({ error: 'Each line must have a valid purchaseOrderItemId' });
       return;
     }
     if (!line.quantity || typeof line.quantity !== 'number' || line.quantity <= 0) {
-      res.status(400).json({ error: 'Each line must have a quantity greater than 0' });
+      res.status(400)
+        .json({ error: 'Each line must have a quantity greater than 0' });
       return;
     }
   }
@@ -466,12 +469,14 @@ router.post('/:poNumber/receive', async (req, res) => {
       .get();
 
     if (!po) {
-      res.status(404).json({ error: `Purchase order "${poNumber}" not found` });
+      res.status(404)
+        .json({ error: `Purchase order "${poNumber}" not found` });
       return;
     }
 
     if (po.status === 'received') {
-      res.status(400).json({ error: 'Purchase order is already fully received' });
+      res.status(400)
+        .json({ error: 'Purchase order is already fully received' });
       return;
     }
 
@@ -488,16 +493,18 @@ router.post('/:poNumber/receive', async (req, res) => {
     for (const line of body.lines) {
       const poItem = poItemMap.get(line.purchaseOrderItemId);
       if (!poItem) {
-        res.status(400).json({
-          error: `Item ID ${line.purchaseOrderItemId} does not belong to this purchase order`,
-        });
+        res.status(400)
+          .json({
+            error: `Item ID ${line.purchaseOrderItemId} does not belong to this purchase order`,
+          });
         return;
       }
       const remaining = poItem.quantityOrdered - poItem.quantityReceived;
       if (line.quantity > remaining) {
-        res.status(400).json({
-          error: `Cannot receive ${line.quantity} of item ID ${line.purchaseOrderItemId}: only ${remaining} remaining`,
-        });
+        res.status(400)
+          .json({
+            error: `Cannot receive ${line.quantity} of item ID ${line.purchaseOrderItemId}: only ${remaining} remaining`,
+          });
         return;
       }
     }
@@ -509,7 +516,8 @@ router.post('/:poNumber/receive', async (req, res) => {
         .select({ value: count() })
         .from(receipts)
         .get()!.value;
-      const receiptNumber = `REC-HYR-${String(receiptCount + 1).padStart(3, '0')}`;
+      const receiptNumber = `REC-HYR-${String(receiptCount + 1)
+        .padStart(3, '0')}`;
 
       // Create receipt
       const [newReceipt] = tx
@@ -579,10 +587,12 @@ router.post('/:poNumber/receive', async (req, res) => {
       };
     });
 
-    res.status(201).json({ data: result });
+    res.status(201)
+      .json({ data: result });
   } catch (err) {
     console.error('Failed to receive items:', err);
-    res.status(500).json({ error: 'Failed to receive items' });
+    res.status(500)
+      .json({ error: 'Failed to receive items' });
   }
 });
 

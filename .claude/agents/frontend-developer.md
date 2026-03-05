@@ -70,6 +70,11 @@ Before considering your work complete:
 - Do not add `aria-label` to links that already have descriptive text content.
 - Use semantic HTML elements (`<nav>`, `<main>`, `<section>`, `<button>`, etc.) over generic divs.
 
+## Testing
+
+- When writing component tests, **each test must be independently runnable**. Tests must NOT depend on side effects from other tests. A test that fails when run with `.only` is a broken test.
+- Since `globals: true` is configured in vitest, do not import `describe`, `it`, `expect` from vitest — they are available globally
+
 ## Verification
 
 After making changes, run:
