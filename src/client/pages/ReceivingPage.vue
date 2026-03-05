@@ -380,7 +380,13 @@ watch(() => route.query.status, (newStatus) => {
                         :alt="po.characterName"
                         class="w-6 h-6 rounded-full object-cover"
                       >
-                      {{ po.characterName }}
+                      <RouterLink
+                        :to="'/characters/' + po.characterName"
+                        class="hover:text-accent-green transition-colors duration-200
+                               focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface rounded"
+                      >
+                        {{ po.characterName }}
+                      </RouterLink>
                     </span>
                   </td>
                   <td class="px-5 py-3">

@@ -453,7 +453,13 @@ function formatDate(dateStr: string): string {
                     class="portrait-glow w-10 h-10 rounded-full object-cover ring-2 ring-accent-green/30 shrink-0"
                   >
                   <span>
-                    {{ po.character.name }}
+                    <RouterLink
+                      :to="'/characters/' + po.character.name"
+                      class="hover:text-accent-green transition-colors duration-200
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface rounded"
+                    >
+                      {{ po.character.name }}
+                    </RouterLink>
                     <span class="text-text-primary/50">
                       — {{ po.character.title }}
                     </span>
