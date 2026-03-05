@@ -37,10 +37,15 @@ function onSearch() {
       >
         <RouterLink
           to="/"
-          class="font-display text-xl font-bold tracking-wide text-text-heading
+          class="nav-brand inline-flex items-center gap-2 font-display text-xl font-bold tracking-wide text-text-heading
                  hover:text-accent-green transition-colors duration-200
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
         >
+          <img
+            src="/src/client/assets/zelda-crate.png"
+            alt=""
+            class="crate-logo w-6 h-6"
+          >
           Gustave's Warehouse
         </RouterLink>
 
@@ -174,14 +179,34 @@ function onSearch() {
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Pending Card -->
-            <div
-              class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
-                     group hover:border-accent-blue/40 transition-colors duration-300"
+            <RouterLink
+              to="/receiving?status=pending"
+              class="dashboard-card relative block bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
+                     group hover:border-accent-blue/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-blue/5
+                     transition-all duration-300
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
             >
               <!-- Left accent stripe -->
               <div
                 class="absolute left-0 top-0 bottom-0 w-1 bg-accent-blue"
               />
+
+              <!-- Hover arrow -->
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-60 transition-opacity duration-300 text-accent-blue">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </div>
 
               <div class="pl-5 pr-4 py-5">
                 <div class="flex items-center justify-between mb-3">
@@ -213,16 +238,36 @@ function onSearch() {
                   2
                 </span>
               </div>
-            </div>
+            </RouterLink>
 
             <!-- Partial Card -->
-            <div
-              class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
-                     group hover:border-accent-gold/40 transition-colors duration-300"
+            <RouterLink
+              to="/receiving?status=partial"
+              class="dashboard-card relative block bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
+                     group hover:border-accent-gold/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-gold/5
+                     transition-all duration-300
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
             >
               <div
                 class="absolute left-0 top-0 bottom-0 w-1 bg-accent-gold"
               />
+
+              <!-- Hover arrow -->
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-60 transition-opacity duration-300 text-accent-gold">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </div>
 
               <div class="pl-5 pr-4 py-5">
                 <div class="flex items-center justify-between mb-3">
@@ -256,16 +301,36 @@ function onSearch() {
                   3
                 </span>
               </div>
-            </div>
+            </RouterLink>
 
             <!-- Received Card -->
-            <div
-              class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
-                     group hover:border-accent-green/40 transition-colors duration-300"
+            <RouterLink
+              to="/receiving?status=received"
+              class="dashboard-card relative block bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
+                     group hover:border-accent-green/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent-green/5
+                     transition-all duration-300
+                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary"
             >
               <div
                 class="absolute left-0 top-0 bottom-0 w-1 bg-accent-green"
               />
+
+              <!-- Hover arrow -->
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-60 transition-opacity duration-300 text-accent-green">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </div>
 
               <div class="pl-5 pr-4 py-5">
                 <div class="flex items-center justify-between mb-3">
@@ -293,7 +358,7 @@ function onSearch() {
                   2
                 </span>
               </div>
-            </div>
+            </RouterLink>
           </div>
         </section>
       </main>
@@ -329,6 +394,17 @@ function onSearch() {
 
   main > section:nth-child(3) {
     animation-delay: 0.25s;
+  }
+
+  /* Crate logo wobble on nav hover */
+  @keyframes crate-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(6deg); }
+  }
+
+  .nav-brand:hover .crate-logo {
+    animation: crate-wobble 0.4s ease-in-out;
   }
 }
 </style>

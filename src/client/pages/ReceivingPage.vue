@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
 import AppButton from '../components/ui/AppButton.vue';
@@ -14,6 +14,7 @@ const isLoading = ref(true);
 const error = ref<string | null>(null);
 const searchQuery = ref('');
 const activeFilter = ref<StatusFilter>('all');
+const loaded = ref(false);
 
 const statusFilters: { label: string; value: StatusFilter }[] = [
   { label: 'All', value: 'all' },
@@ -36,8 +37,23 @@ const filteredOrders = computed(() => {
 const emptyMessage = computed(() =>
   searchQuery.value || activeFilter.value !== 'all'
     ? 'No purchase orders match your filters.'
-    : 'No purchase orders found.',
+    : 'The crates are empty.',
 );
+
+const statusGlowMap: Record<string, string> = {
+  pending: 'var(--color-accent-blue)',
+  partial: 'var(--color-accent-gold)',
+  received: 'var(--color-accent-green)',
+};
+
+function rowHoverStyle(status: string) {
+  const color = statusGlowMap[status] ?? 'transparent';
+  return { '--row-glow-color': color };
+}
+
+function characterAvatar(name: string) {
+  return `/src/client/assets/characters/${name}.png`;
+}
 
 async function fetchPurchaseOrders() {
   isLoading.value = true;
@@ -54,6 +70,10 @@ async function fetchPurchaseOrders() {
     error.value = err instanceof Error ? err.message : 'An unexpected error occurred';
   } finally {
     isLoading.value = false;
+    await nextTick();
+    window.requestAnimationFrame(() => {
+      loaded.value = true;
+    });
   }
 }
 
@@ -83,10 +103,17 @@ onMounted(fetchPurchaseOrders);
       >
         <RouterLink
           to="/"
-          class="font-display text-xl font-bold tracking-wide text-text-heading
+          class="nav-logo-link font-display text-xl font-bold tracking-wide text-text-heading
                  hover:text-accent-green transition-colors duration-200
-                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
+                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded
+                 flex items-center gap-2"
         >
+          <img
+            src="/src/client/assets/zelda-crate.png"
+            alt=""
+            class="nav-crate-logo w-6 h-6"
+            aria-hidden="true"
+          >
           Gustave's Warehouse
         </RouterLink>
 
@@ -179,90 +206,11 @@ onMounted(fetchPurchaseOrders);
           </div>
         </section>
 
-        <!-- Loading State -->
+        <!-- Skeleton Loading State -->
         <div
           v-if="isLoading"
-          class="flex items-center justify-center py-20"
           role="status"
-        >
-          <div class="flex items-center gap-3 text-text-primary/50">
-            <svg
-              class="w-5 h-5 animate-spin"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-              <path
-                class="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            <span class="font-display text-sm">Loading purchase orders...</span>
-          </div>
-        </div>
-
-        <!-- Error State -->
-        <div
-          v-else-if="error"
-          class="rounded-lg border border-accent-red/30 bg-accent-red/10 px-5 py-4"
-          role="alert"
-        >
-          <p class="font-display text-sm text-accent-red">
-            {{ error }}
-          </p>
-          <AppButton
-            variant="danger"
-            size="sm"
-            class="mt-2"
-            @click="fetchPurchaseOrders"
-          >
-            Retry
-          </AppButton>
-        </div>
-
-        <!-- Empty State -->
-        <div
-          v-else-if="filteredOrders.length === 0 && !isLoading"
-          class="flex flex-col items-center py-16 text-text-primary/40"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-10 h-10 mb-3"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-            <line
-              x1="12"
-              y1="22.08"
-              x2="12"
-              y2="12"
-            />
-          </svg>
-          <p class="font-display text-sm">
-            {{ emptyMessage }}
-          </p>
-        </div>
-
-        <!-- PO Table -->
-        <div
-          v-else
+          aria-label="Loading purchase orders"
           class="rounded-lg border border-border bg-bg-surface overflow-hidden"
         >
           <table class="w-full">
@@ -290,41 +238,195 @@ onMounted(fetchPurchaseOrders);
             </thead>
             <tbody>
               <tr
-                v-for="po in filteredOrders"
-                :key="po.id"
-                class="border-b border-border/50 last:border-b-0 hover:bg-bg-elevated/30 transition-colors duration-150"
+                v-for="n in 6"
+                :key="n"
+                class="border-b border-border/50 last:border-b-0"
               >
                 <td class="px-5 py-3">
-                  <RouterLink
-                    :to="`/receiving/${po.poNumber}`"
-                    class="font-data text-sm font-semibold text-accent-green hover:text-accent-green/80
-                           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface rounded"
-                  >
-                    {{ po.poNumber }}
-                  </RouterLink>
-                </td>
-                <td class="px-5 py-3 font-display text-sm text-text-primary">
-                  {{ po.characterName }}
+                  <div class="h-4 w-20 animate-pulse rounded bg-bg-elevated/50" />
                 </td>
                 <td class="px-5 py-3">
-                  <AppBadge :variant="po.status">
-                    {{ po.status }}
-                  </AppBadge>
+                  <div class="flex items-center gap-2">
+                    <div class="h-6 w-6 animate-pulse rounded-full bg-bg-elevated/50" />
+                    <div class="h-4 w-24 animate-pulse rounded bg-bg-elevated/50" />
+                  </div>
                 </td>
-                <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
-                  {{ po.totalItems }}
+                <td class="px-5 py-3">
+                  <div class="h-5 w-16 animate-pulse rounded-full bg-bg-elevated/50" />
                 </td>
-                <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
-                  {{ po.totalOrdered }}
+                <td class="px-5 py-3 text-right">
+                  <div class="ml-auto h-4 w-8 animate-pulse rounded bg-bg-elevated/50" />
                 </td>
-                <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
-                  {{ po.totalReceived }}
+                <td class="px-5 py-3 text-right">
+                  <div class="ml-auto h-4 w-8 animate-pulse rounded bg-bg-elevated/50" />
+                </td>
+                <td class="px-5 py-3 text-right">
+                  <div class="ml-auto h-4 w-8 animate-pulse rounded bg-bg-elevated/50" />
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+
+        <!-- Error State -->
+        <div
+          v-else-if="error"
+          class="rounded-lg border border-accent-red/30 bg-accent-red/10 px-5 py-4"
+          role="alert"
+        >
+          <p class="font-display text-sm text-accent-red">
+            {{ error }}
+          </p>
+          <AppButton
+            variant="danger"
+            size="sm"
+            class="mt-2"
+            @click="fetchPurchaseOrders"
+          >
+            Retry
+          </AppButton>
+        </div>
+
+        <!-- Empty State -->
+        <div
+          v-else-if="filteredOrders.length === 0 && !isLoading"
+          class="flex flex-col items-center py-16 text-text-primary/40"
+        >
+          <img
+            src="/src/client/assets/zelda-crate.png"
+            alt=""
+            class="w-16 h-16 mb-3 opacity-30 grayscale"
+          >
+          <p class="font-display text-sm">
+            {{ emptyMessage }}
+          </p>
+        </div>
+
+        <!-- PO Table -->
+        <Transition
+          v-else
+          name="fade-quick"
+          mode="out-in"
+        >
+          <div
+            :key="activeFilter"
+            class="rounded-lg border border-border bg-bg-surface overflow-hidden"
+          >
+            <table class="w-full">
+              <thead>
+                <tr class="border-b border-border bg-bg-surface/50">
+                  <th class="px-5 py-3 text-left font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    PO Number
+                  </th>
+                  <th class="px-5 py-3 text-left font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    Character
+                  </th>
+                  <th class="px-5 py-3 text-left font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    Status
+                  </th>
+                  <th class="px-5 py-3 text-right font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    Items
+                  </th>
+                  <th class="px-5 py-3 text-right font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    Ordered
+                  </th>
+                  <th class="px-5 py-3 text-right font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50">
+                    Received
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(po, index) in filteredOrders"
+                  :key="po.id"
+                  class="po-row border-b border-border/50 last:border-b-0 transition-all duration-300"
+                  :class="loaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'"
+                  :style="{ transitionDelay: loaded ? index * 40 + 'ms' : '0ms', ...rowHoverStyle(po.status) }"
+                >
+                  <td class="px-5 py-3">
+                    <RouterLink
+                      :to="`/receiving/${po.poNumber}`"
+                      class="font-data text-sm font-semibold text-accent-green hover:text-accent-green/80
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface rounded"
+                    >
+                      {{ po.poNumber }}
+                    </RouterLink>
+                  </td>
+                  <td class="px-5 py-3 font-display text-sm text-text-primary">
+                    <span class="flex items-center gap-2">
+                      <img
+                        :src="characterAvatar(po.characterName)"
+                        :alt="po.characterName"
+                        class="w-6 h-6 rounded-full object-cover"
+                      >
+                      {{ po.characterName }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3">
+                    <AppBadge :variant="po.status">
+                      {{ po.status }}
+                    </AppBadge>
+                  </td>
+                  <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
+                    {{ po.totalItems }}
+                  </td>
+                  <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
+                    {{ po.totalOrdered }}
+                  </td>
+                  <td class="px-5 py-3 text-right font-data text-sm text-text-primary/70">
+                    {{ po.totalReceived }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Transition>
       </main>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Filter content transition */
+.fade-quick-enter-active,
+.fade-quick-leave-active {
+  transition: opacity 150ms ease;
+}
+
+.fade-quick-enter-from,
+.fade-quick-leave-to {
+  opacity: 0;
+}
+
+/* Table row hover glow */
+.po-row {
+  transition: opacity 300ms ease, transform 300ms ease, box-shadow 200ms ease;
+}
+
+.po-row:hover {
+  background-color: rgba(15, 52, 96, 0.3);
+  box-shadow: inset 4px 0 0 var(--row-glow-color);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .po-row {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Nav crate wobble */
+.nav-logo-link:hover .nav-crate-logo {
+  animation: wobble 0.5s ease-in-out;
+}
+
+@keyframes wobble {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  50% { transform: rotate(6deg); }
+  75% { transform: rotate(-4deg); }
+  100% { transform: rotate(0deg); }
+}
+</style>
