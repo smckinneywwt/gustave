@@ -10,7 +10,7 @@
       viewBox="0 0 18 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      class="text-accent-green/30"
+      class="text-accent-green drop-shadow-[0_0_6px_currentColor]"
       aria-hidden="true"
     >
       <path
