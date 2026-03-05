@@ -141,10 +141,17 @@ function formatDate(dateStr: string): string {
               <dt class="font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50 mb-1">
                 Ordered By
               </dt>
-              <dd class="font-data text-text-primary">
-                {{ po.character.name }}
-                <span class="text-text-primary/50">
-                  — {{ po.character.title }}
+              <dd class="flex items-center gap-3 font-data text-text-primary">
+                <img
+                  :src="`/src/client/assets/characters/${po.character.name}.png`"
+                  :alt="po.character.name"
+                  class="w-10 h-10 rounded-full object-cover ring-2 ring-accent-green/30 shrink-0"
+                >
+                <span>
+                  {{ po.character.name }}
+                  <span class="text-text-primary/50">
+                    — {{ po.character.title }}
+                  </span>
                 </span>
               </dd>
             </div>
