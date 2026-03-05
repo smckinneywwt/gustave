@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
+import AppButton from '../components/ui/AppButton.vue';
 import type { PurchaseOrderSummary } from '../types/index.js';
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'received';
@@ -20,26 +21,21 @@ const statusFilters: { label: string; value: StatusFilter }[] = [
 ];
 
 const filteredOrders = computed(() => {
-  let result = purchaseOrders.value;
-
-  if (activeFilter.value !== 'all') {
-    result = result.filter((po) => po.status === activeFilter.value);
-  }
-
   const query = searchQuery.value.trim()
     .toLowerCase();
-  if (query) {
-    result = result.filter(
-      (po) =>
-        po.poNumber.toLowerCase()
-          .includes(query)
-          || po.characterName.toLowerCase()
-            .includes(query),
-    );
-  }
+  const matchesQuery = (text: string) => text.toLowerCase()
+    .includes(query);
 
-  return result;
+  return purchaseOrders.value
+    .filter((po) => activeFilter.value === 'all' || po.status === activeFilter.value)
+    .filter((po) => !query || matchesQuery(po.poNumber) || matchesQuery(po.characterName));
 });
+
+const emptyMessage = computed(() =>
+  searchQuery.value || activeFilter.value !== 'all'
+    ? 'No purchase orders match your filters.'
+    : 'No purchase orders found.',
+);
 
 async function fetchPurchaseOrders() {
   isLoading.value = true;
@@ -80,7 +76,6 @@ onMounted(fetchPurchaseOrders);
     <div class="relative z-10">
       <!-- AppNav -->
       <nav
-        role="navigation"
         aria-label="Main navigation"
         class="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-surface/80 backdrop-blur-sm"
       >
@@ -245,14 +240,14 @@ onMounted(fetchPurchaseOrders);
           <p class="font-display text-sm text-accent-red">
             {{ error }}
           </p>
-          <button
-            type="button"
-            class="mt-2 font-display text-xs font-semibold uppercase tracking-wider text-accent-red/80 hover:text-accent-red
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-red focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
+          <AppButton
+            variant="danger"
+            size="sm"
+            class="mt-2"
             @click="fetchPurchaseOrders"
           >
             Retry
-          </button>
+          </AppButton>
         </div>
 
         <!-- Empty State -->
@@ -281,7 +276,7 @@ onMounted(fetchPurchaseOrders);
             />
           </svg>
           <p class="font-display text-sm">
-            {{ searchQuery || activeFilter !== 'all' ? 'No purchase orders match your filters.' : 'No purchase orders found.' }}
+            {{ emptyMessage }}
           </p>
         </div>
 

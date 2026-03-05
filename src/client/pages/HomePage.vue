@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 const router = useRouter();
 const poSearch = ref('');
@@ -32,37 +32,36 @@ function onSearch() {
     <div class="relative z-10">
       <!-- AppNav -->
       <nav
-        role="navigation"
         aria-label="Main navigation"
         class="flex items-center justify-between px-6 py-4 border-b border-border bg-bg-surface/80 backdrop-blur-sm"
       >
-        <a
-          href="/"
+        <RouterLink
+          to="/"
           class="font-display text-xl font-bold tracking-wide text-text-heading
                  hover:text-accent-green transition-colors duration-200
                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
         >
           Gustave's Warehouse
-        </a>
+        </RouterLink>
 
         <div class="flex items-center gap-6">
-          <a
-            href="/"
+          <RouterLink
+            to="/"
             class="font-display text-sm font-semibold uppercase tracking-widest text-text-primary
                    hover:text-accent-green transition-colors duration-200
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded px-2 py-1"
             aria-current="page"
           >
             Home
-          </a>
-          <a
-            href="/receiving"
+          </RouterLink>
+          <RouterLink
+            to="/receiving"
             class="font-display text-sm font-semibold uppercase tracking-widest text-text-primary/60
                    hover:text-accent-green transition-colors duration-200
                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded px-2 py-1"
           >
             Receiving
-          </a>
+          </RouterLink>
         </div>
       </nav>
 
@@ -178,7 +177,6 @@ function onSearch() {
             <div
               class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
                      group hover:border-accent-blue/40 transition-colors duration-300"
-              aria-label="2 pending orders"
             >
               <!-- Left accent stripe -->
               <div
@@ -221,7 +219,6 @@ function onSearch() {
             <div
               class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
                      group hover:border-accent-gold/40 transition-colors duration-300"
-              aria-label="3 partially received orders"
             >
               <div
                 class="absolute left-0 top-0 bottom-0 w-1 bg-accent-gold"
@@ -265,7 +262,6 @@ function onSearch() {
             <div
               class="relative bg-bg-elevated rounded-lg border border-white/15 overflow-hidden
                      group hover:border-accent-green/40 transition-colors duration-300"
-              aria-label="2 fully received orders"
             >
               <div
                 class="absolute left-0 top-0 bottom-0 w-1 bg-accent-green"

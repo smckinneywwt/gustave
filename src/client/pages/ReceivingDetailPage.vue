@@ -53,6 +53,12 @@ onMounted(async () => {
   }
 });
 
+function receivedColorClass(line: LineItem): string {
+  if (line.quantityReceived >= line.quantityOrdered) return 'text-accent-green';
+  if (line.quantityReceived > 0) return 'text-accent-gold';
+  return 'text-text-primary';
+}
+
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
   return date.toLocaleDateString('en-US', {
@@ -167,10 +173,7 @@ function formatDate(dateStr: string): string {
         </AppCard>
 
         <!-- Line Items -->
-        <section
-          class="mt-6"
-          aria-label="Line items"
-        >
+        <section class="mt-6">
           <h2 class="font-display text-sm font-semibold uppercase tracking-[0.2em] text-text-primary/40 mb-4">
             Line Items
           </h2>
@@ -221,15 +224,7 @@ function formatDate(dateStr: string): string {
                     {{ line.quantityOrdered }}
                   </td>
                   <td class="px-5 py-3 font-data text-sm text-right">
-                    <span
-                      :class="[
-                        line.quantityReceived >= line.quantityOrdered
-                          ? 'text-accent-green'
-                          : line.quantityReceived > 0
-                            ? 'text-accent-gold'
-                            : 'text-text-primary',
-                      ]"
-                    >
+                    <span :class="receivedColorClass(line)">
                       {{ line.quantityReceived }}
                     </span>
                   </td>
