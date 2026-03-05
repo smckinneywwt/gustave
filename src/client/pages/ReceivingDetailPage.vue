@@ -6,6 +6,7 @@ import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import TriforceRule from '../components/ui/TriforceRule.vue';
 import type { Character, Item, WarehouseLocation } from '../types';
+import fanfareSound from '../assets/sounds/BOTW_Fanfare_Item.m4a';
 
 type LineItem = {
   id: number;
@@ -241,6 +242,7 @@ async function confirmReceipt() {
     }
 
     // Success — re-fetch PO data and exit receiving mode
+    new Audio(fanfareSound).play().catch(() => {});
     isReceiving.value = false;
     isReviewing.value = false;
     loading.value = true;
