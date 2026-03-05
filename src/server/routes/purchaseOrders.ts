@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { eq } from 'drizzle-orm';
+import { count, eq, sum } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
   purchaseOrders,
@@ -9,6 +9,20 @@ import {
 } from '../../db/schema.js';
 
 const router = Router();
+
+type PurchaseOrderSummary = {
+  id: number;
+  poNumber: string;
+  status: string;
+  characterName: string;
+  totalItems: number;
+  totalOrdered: number;
+  totalReceived: number;
+};
+
+type PurchaseOrderListResponse = {
+  data: PurchaseOrderSummary[];
+};
 
 type PurchaseOrderResponse = {
   data: {
@@ -39,6 +53,99 @@ type PurchaseOrderResponse = {
     }>;
   };
 };
+
+/**
+ * @openapi
+ * /api/purchase-orders:
+ *   get:
+ *     tags:
+ *       - Purchase Orders
+ *     summary: List all purchase orders
+ *     description: >
+ *       Returns a summary list of all purchase orders, including the ordering
+ *       character's name and aggregated item totals (count of line items,
+ *       total quantity ordered, and total quantity received).
+ *     responses:
+ *       200:
+ *         description: List of purchase order summaries
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 1
+ *                       poNumber:
+ *                         type: string
+ *                         example: PO-001
+ *                       status:
+ *                         type: string
+ *                         example: pending
+ *                       characterName:
+ *                         type: string
+ *                         example: Link
+ *                       totalItems:
+ *                         type: integer
+ *                         example: 3
+ *                       totalOrdered:
+ *                         type: integer
+ *                         example: 15
+ *                       totalReceived:
+ *                         type: integer
+ *                         example: 5
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Failed to fetch purchase orders
+ */
+router.get('/', async (_req, res) => {
+  try {
+    const rows = db
+      .select({
+        id: purchaseOrders.id,
+        poNumber: purchaseOrders.poNumber,
+        status: purchaseOrders.status,
+        characterName: characters.name,
+        totalItems: count(purchaseOrderItems.id),
+        totalOrdered: sum(purchaseOrderItems.quantityOrdered),
+        totalReceived: sum(purchaseOrderItems.quantityReceived),
+      })
+      .from(purchaseOrders)
+      .innerJoin(characters, eq(purchaseOrders.characterId, characters.id))
+      .leftJoin(purchaseOrderItems, eq(purchaseOrderItems.purchaseOrderId, purchaseOrders.id))
+      .groupBy(purchaseOrders.id)
+      .all();
+
+    const data: PurchaseOrderSummary[] = rows.map((row) => ({
+      id: row.id,
+      poNumber: row.poNumber,
+      status: row.status,
+      characterName: row.characterName,
+      totalItems: row.totalItems,
+      totalOrdered: Number(row.totalOrdered ?? 0),
+      totalReceived: Number(row.totalReceived ?? 0),
+    }));
+
+    const response: PurchaseOrderListResponse = { data };
+    res.json(response);
+  } catch (err) {
+    console.error('Failed to fetch purchase orders:', err);
+    res.status(500)
+      .json({ error: 'Failed to fetch purchase orders' });
+  }
+});
 
 /**
  * @openapi

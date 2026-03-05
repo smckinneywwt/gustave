@@ -1,3 +1,18 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+const poSearch = ref('');
+
+function onSearch() {
+  const value = poSearch.value.trim();
+  if (value) {
+    router.push(`/receiving/${encodeURIComponent(value)}`);
+  }
+}
+</script>
+
 <template>
   <!-- AppShell -->
   <div class="min-h-screen bg-bg-primary font-display text-text-primary">
@@ -94,6 +109,7 @@
               role="search"
               aria-label="Search purchase orders"
               class="flex items-stretch gap-0 w-full"
+              @submit.prevent="onSearch"
             >
               <div class="relative flex-1">
                 <div class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none text-text-primary/40">
@@ -124,6 +140,7 @@
 
                 <input
                   id="po-search-home"
+                  v-model="poSearch"
                   type="text"
                   placeholder="Enter PO number..."
                   class="w-full h-14 pl-12 pr-4 rounded-l-lg border border-r-0 border-white/15
