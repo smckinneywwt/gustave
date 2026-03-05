@@ -25,11 +25,9 @@ async function onSearch() {
       return;
     }
     router.push(`/receiving/${encodeURIComponent(value)}`);
-  }
-  catch {
+  } catch {
     searchError.value = 'Could not connect to the server. Please try again.';
-  }
-  finally {
+  } finally {
     isSearching.value = false;
   }
 }

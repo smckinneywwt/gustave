@@ -242,7 +242,9 @@ async function confirmReceipt() {
     }
 
     // Success — re-fetch PO data and exit receiving mode
-    new Audio(fanfareSound).play().catch(() => {});
+    new window.Audio(fanfareSound)
+      .play()
+      .catch(() => {});
     isReceiving.value = false;
     isReviewing.value = false;
     loading.value = true;
