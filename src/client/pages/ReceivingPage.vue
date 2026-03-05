@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue';
-import { RouterLink } from 'vue-router';
+import { ref, computed, onMounted, nextTick, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppFilterButton from '../components/ui/AppFilterButton.vue';
@@ -9,11 +9,27 @@ import type { PurchaseOrderSummary } from '../types/index.js';
 
 type StatusFilter = 'all' | 'pending' | 'partial' | 'received';
 
+const validStatuses: StatusFilter[] = ['all', 'pending', 'partial', 'received'];
+
+function parseStatusParam(value: unknown): StatusFilter {
+  if (typeof value === 'string' && validStatuses.includes(value as StatusFilter)) {
+    return value as StatusFilter;
+  }
+  // Only redirect if there was an explicit (invalid) value in the URL
+  if (value !== undefined) {
+    router.replace({ path: '/receiving' });
+  }
+  return 'all';
+}
+
+const route = useRoute();
+const router = useRouter();
+
 const purchaseOrders = ref<PurchaseOrderSummary[]>([]);
 const isLoading = ref(true);
 const error = ref<string | null>(null);
 const searchQuery = ref('');
-const activeFilter = ref<StatusFilter>('all');
+const activeFilter = ref<StatusFilter>(parseStatusParam(route.query.status));
 const loaded = ref(false);
 
 const statusFilters: { label: string; value: StatusFilter }[] = [
@@ -78,6 +94,10 @@ async function fetchPurchaseOrders() {
 }
 
 onMounted(fetchPurchaseOrders);
+
+watch(() => route.query.status, (newStatus) => {
+  activeFilter.value = parseStatusParam(newStatus);
+});
 </script>
 
 <template>
