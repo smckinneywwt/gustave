@@ -25,6 +25,21 @@ type PurchaseOrderDetail = {
   items: LineItem[];
 };
 
+type ReceiptLine = {
+  id: number;
+  quantityReceived: number;
+  item: { id: number; name: string; category: string };
+  warehouseLocation: string | null;
+};
+
+type Receipt = {
+  id: number;
+  receiptNumber: string;
+  notes: string | null;
+  createdAt: string;
+  lines: ReceiptLine[];
+};
+
 type ReceivingLine = {
   purchaseOrderItemId: number;
   itemName: string;
@@ -48,6 +63,10 @@ const warehouseLocations = ref<WarehouseLocation[]>([]);
 const receiptNotes = ref('');
 const submitError = ref<string | null>(null);
 const isSubmitting = ref(false);
+
+const receipts = ref<Receipt[]>([]);
+const receiptsLoading = ref(true);
+const expandedReceiptId = ref<number | null>(null);
 
 const newReceiptButton = ref<InstanceType<typeof AppButton> | null>(null);
 const receivingSection = ref<HTMLElement | null>(null);
@@ -91,7 +110,32 @@ async function fetchPurchaseOrder() {
   }
 }
 
-onMounted(fetchPurchaseOrder);
+async function fetchReceipts() {
+  const poNumber = route.params.poNumber as string;
+  receiptsLoading.value = true;
+  try {
+    const res = await fetch(`/api/purchase-orders/${encodeURIComponent(poNumber)}/receipts`);
+    if (!res.ok) return;
+    const json = await res.json() as { data: Receipt[] };
+    receipts.value = json.data;
+    if (json.data.length > 0 && expandedReceiptId.value === null) {
+      expandedReceiptId.value = json.data[0].id;
+    }
+  } catch {
+    // silently ignore
+  } finally {
+    receiptsLoading.value = false;
+  }
+}
+
+function toggleReceipt(id: number) {
+  expandedReceiptId.value = expandedReceiptId.value === id ? null : id;
+}
+
+onMounted(() => {
+  fetchPurchaseOrder();
+  fetchReceipts();
+});
 
 async function enterReceivingMode() {
   submitError.value = null;
@@ -200,7 +244,8 @@ async function confirmReceipt() {
     isReceiving.value = false;
     isReviewing.value = false;
     loading.value = true;
-    await fetchPurchaseOrder();
+    expandedReceiptId.value = null;
+    await Promise.all([fetchPurchaseOrder(), fetchReceipts()]);
   } catch {
     submitError.value = 'Failed to submit receipt. Please try again.';
   } finally {
@@ -716,6 +761,130 @@ function formatDate(dateStr: string): string {
               </template>
             </AppCard>
           </section>
+
+          <!-- Receipt History -->
+          <section class="mt-8 detail-history">
+            <h2 class="font-display text-sm font-semibold uppercase tracking-[0.2em] text-text-primary/40 mb-4">
+              Receipt History
+            </h2>
+
+            <!-- Loading skeleton -->
+            <div
+              v-if="receiptsLoading"
+              class="space-y-2"
+            >
+              <div
+                v-for="i in 2"
+                :key="i"
+                class="rounded-lg border border-border bg-bg-surface px-5 py-4 animate-pulse"
+              >
+                <div class="flex items-center justify-between">
+                  <div class="h-4 w-32 rounded bg-bg-elevated/50" />
+                  <div class="h-4 w-20 rounded bg-bg-elevated/50" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <p
+              v-else-if="receipts.length === 0"
+              class="font-data text-sm text-text-primary/40 italic"
+            >
+              No receipts recorded yet.
+            </p>
+
+            <!-- Receipt cards -->
+            <div
+              v-else
+              class="space-y-2"
+            >
+              <div
+                v-for="receipt in receipts"
+                :key="receipt.id"
+                class="rounded-lg border border-border bg-bg-surface overflow-hidden"
+              >
+                <!-- Card header (always visible) -->
+                <button
+                  class="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-bg-elevated/30 transition-colors duration-150
+                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-inset"
+                  :aria-expanded="expandedReceiptId === receipt.id"
+                  @click="toggleReceipt(receipt.id)"
+                >
+                  <div>
+                    <span class="font-data text-sm font-semibold text-text-primary">{{ receipt.receiptNumber }}</span>
+                    <span class="ml-3 font-data text-xs text-text-primary/50">{{ formatDate(receipt.createdAt) }}</span>
+                  </div>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-4 h-4 text-text-primary/40 transition-transform duration-200"
+                    :class="expandedReceiptId === receipt.id ? 'rotate-180' : ''"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+
+                <!-- Expanded content -->
+                <div v-if="expandedReceiptId === receipt.id">
+                  <div class="border-t border-border">
+                    <table class="w-full text-left">
+                      <thead>
+                        <tr class="bg-bg-surface/50 border-b border-border">
+                          <th
+                            scope="col"
+                            class="px-5 py-2 font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50"
+                          >
+                            Item
+                          </th>
+                          <th
+                            scope="col"
+                            class="px-5 py-2 font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50 text-right"
+                          >
+                            Qty
+                          </th>
+                          <th
+                            scope="col"
+                            class="px-5 py-2 font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50"
+                          >
+                            Location
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr
+                          v-for="line in receipt.lines"
+                          :key="line.id"
+                          class="border-b border-border last:border-b-0"
+                        >
+                          <td class="px-5 py-2 font-data text-sm text-text-primary">
+                            {{ line.item.name }}
+                          </td>
+                          <td class="px-5 py-2 font-data text-sm text-accent-green text-right">
+                            +{{ line.quantityReceived }}
+                          </td>
+                          <td class="px-5 py-2 font-data text-sm text-text-primary/60">
+                            {{ line.warehouseLocation ?? '—' }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p
+                    v-if="receipt.notes"
+                    class="px-5 py-3 font-data text-xs text-text-primary/50 italic border-t border-border"
+                  >
+                    {{ receipt.notes }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
         </template>
       </div>
     </div>
@@ -748,6 +917,11 @@ function formatDate(dateStr: string): string {
 
   .detail-receiving {
     animation: fade-up 0.4s ease-out both;
+  }
+
+  .detail-history {
+    animation: fade-up 0.5s ease-out both;
+    animation-delay: 0.35s;
   }
 }
 

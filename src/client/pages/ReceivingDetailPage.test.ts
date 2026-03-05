@@ -66,12 +66,50 @@ const warehouseLocationsResponse = {
   ],
 };
 
+const receiptsResponse = {
+  data: [
+    {
+      id: 1,
+      receiptNumber: 'REC-HYR-001',
+      notes: 'First delivery',
+      createdAt: '2025-01-10T00:00:00.000Z',
+      lines: [
+        {
+          id: 1,
+          quantityReceived: 5,
+          item: { id: 11, name: 'Shock Arrow', category: 'ammo' },
+          warehouseLocation: 'Kakariko Village',
+        },
+      ],
+    },
+    {
+      id: 2,
+      receiptNumber: 'REC-HYR-002',
+      notes: null,
+      createdAt: '2025-01-05T00:00:00.000Z',
+      lines: [
+        {
+          id: 2,
+          quantityReceived: 1,
+          item: { id: 10, name: 'Fierce Deity Mask', category: 'key_item' },
+          warehouseLocation: null,
+        },
+      ],
+    },
+  ],
+};
+
+const emptyReceiptsResponse = { data: [] };
+
 // --- Helpers ---
 
 function setupHandlers(poResponse: { data: { status: string; [key: string]: unknown } }, poNumber: string) {
   server.use(
     http.get(`/api/purchase-orders/${poNumber}`, () =>
       HttpResponse.json(poResponse),
+    ),
+    http.get(`/api/purchase-orders/${poNumber}/receipts`, () =>
+      HttpResponse.json(emptyReceiptsResponse),
     ),
     http.get('/api/warehouse-locations', () =>
       HttpResponse.json(warehouseLocationsResponse),
@@ -329,6 +367,124 @@ describe('ReceivingDetailPage', () => {
       // Receiving form should be gone
       expect(screen.queryByText('Receive Items'))
         .not.toBeInTheDocument();
+    });
+  });
+
+  describe('Receipt History', () => {
+    it('renders receipt cards from mocked API response', async () => {
+      setupHandlers(pendingPO, 'PO-HYR-004');
+      server.use(
+        http.get('/api/purchase-orders/PO-HYR-004/receipts', () =>
+          HttpResponse.json(receiptsResponse),
+        ),
+      );
+      await renderPage('PO-HYR-004');
+
+      expect(await screen.findByText('REC-HYR-001'))
+        .toBeVisible();
+    });
+
+    it('shows empty state when receipts array is empty', async () => {
+      setupHandlers(pendingPO, 'PO-HYR-004');
+      await renderPage('PO-HYR-004');
+
+      expect(await screen.findByText('No receipts recorded yet.'))
+        .toBeVisible();
+    });
+
+    it('most recent receipt is expanded by default', async () => {
+      setupHandlers(pendingPO, 'PO-HYR-004');
+      server.use(
+        http.get('/api/purchase-orders/PO-HYR-004/receipts', () =>
+          HttpResponse.json(receiptsResponse),
+        ),
+      );
+      await renderPage('PO-HYR-004');
+
+      await screen.findByText('REC-HYR-001');
+      // The first receipt's expand button should have aria-expanded=true
+      const firstReceiptButton = screen.getByRole('button', { name: /REC-HYR-001/i });
+      expect(firstReceiptButton)
+        .toHaveAttribute('aria-expanded', 'true');
+      // The receipt's line content should be visible — use getAllByText
+      // since "Shock Arrow" also appears in the line items table
+      const shockArrows = screen.getAllByText('Shock Arrow');
+      expect(shockArrows.length)
+        .toBeGreaterThanOrEqual(2);
+      // The one in the receipt history table should be visible
+      expect(shockArrows[shockArrows.length - 1])
+        .toBeVisible();
+    });
+
+    it('expand/collapse toggle works', async () => {
+      const user = userEvent.setup();
+      setupHandlers(pendingPO, 'PO-HYR-004');
+      server.use(
+        http.get('/api/purchase-orders/PO-HYR-004/receipts', () =>
+          HttpResponse.json(receiptsResponse),
+        ),
+      );
+      await renderPage('PO-HYR-004');
+
+      await screen.findByText('REC-HYR-001');
+
+      // Second receipt (REC-HYR-002) should be collapsed
+      const secondReceiptButton = screen.getByRole('button', { name: /REC-HYR-002/i });
+      expect(secondReceiptButton)
+        .toHaveAttribute('aria-expanded', 'false');
+
+      // Click the second receipt header to expand it
+      await user.click(secondReceiptButton);
+      expect(secondReceiptButton)
+        .toHaveAttribute('aria-expanded', 'true');
+
+      // Click again to collapse
+      await user.click(secondReceiptButton);
+      expect(secondReceiptButton)
+        .toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('receipt history re-fetches after a new receipt is submitted', async () => {
+      const user = userEvent.setup();
+      let receiptsCallCount = 0;
+
+      setupHandlers(pendingPO, 'PO-HYR-004');
+      server.use(
+        http.get('/api/purchase-orders/PO-HYR-004/receipts', () => {
+          receiptsCallCount++;
+          return HttpResponse.json(emptyReceiptsResponse);
+        }),
+        http.post('/api/purchase-orders/:poNumber/receive', () =>
+          HttpResponse.json({
+            data: {
+              id: 10,
+              receiptNumber: 'REC-HYR-006',
+              notes: null,
+              createdAt: '2025-02-01T00:00:00.000Z',
+              lines: [],
+            },
+          }, { status: 201 }),
+        ),
+      );
+
+      await renderPage('PO-HYR-004');
+
+      // Wait for initial receipts fetch
+      await screen.findByText('No receipts recorded yet.');
+      const initialCount = receiptsCallCount;
+
+      // Go through the submit flow
+      await user.click(await screen.findByRole('button', { name: /new receipt/i }));
+      await screen.findByText('Receive Items');
+      await user.click(screen.getByRole('button', { name: /review/i }));
+      await screen.findByText('Review Receipt');
+      await user.click(screen.getByRole('button', { name: /confirm receipt/i }));
+
+      // After submission, receipts should be re-fetched
+      await waitFor(() => {
+        expect(receiptsCallCount)
+          .toBeGreaterThan(initialCount);
+      });
     });
   });
 });
