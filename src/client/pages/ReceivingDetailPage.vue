@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue';
-import { useRoute, RouterLink } from 'vue-router';
+import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
@@ -52,6 +52,7 @@ type ReceivingLine = {
 };
 
 const route = useRoute();
+const router = useRouter();
 const po = ref<PurchaseOrderDetail | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
@@ -300,27 +301,28 @@ function formatDate(dateStr: string): string {
 
     <div class="relative z-10">
       <div class="max-w-4xl mx-auto px-4 py-8">
-        <!-- Back link -->
-        <RouterLink
-          to="/receiving"
-          class="inline-flex items-center gap-2 text-sm text-text-primary/60 hover:text-accent-green transition-colors duration-200 mb-6
-                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <!-- Back button -->
+        <div class="mb-6">
+          <AppButton
+            variant="ghost"
+            @click="router.back()"
           >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Back to Receiving
-        </RouterLink>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back to Receiving
+          </AppButton>
+        </div>
 
         <!-- Loading skeleton state -->
         <div
@@ -370,12 +372,10 @@ function formatDate(dateStr: string): string {
           <p class="text-accent-red font-display text-lg mb-4">
             {{ error }}
           </p>
-          <RouterLink
-            to="/receiving"
-            class="text-accent-green hover:text-accent-green/80 transition-colors duration-200 font-display text-sm font-semibold
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded px-2 py-1"
-          >
-            Return to Receiving
+          <RouterLink to="/receiving">
+            <AppButton variant="ghost">
+              Return to Receiving
+            </AppButton>
           </RouterLink>
         </div>
 

@@ -272,7 +272,7 @@ describe('ReceivingDetailPage', () => {
       const user = await enterReviewMode();
 
       await screen.findByText('Review Receipt');
-      await user.click(screen.getByRole('button', { name: /back/i }));
+      await user.click(screen.getByRole('button', { name: 'Back' }));
 
       expect(await screen.findByText('Receive Items'))
         .toBeVisible();

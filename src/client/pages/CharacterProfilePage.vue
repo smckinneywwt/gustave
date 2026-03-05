@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
 import AppBadge from '../components/ui/AppBadge.vue';
+import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import TriforceRule from '../components/ui/TriforceRule.vue';
 import type { PurchaseOrderSummary } from '../types/index.js';
@@ -96,26 +97,27 @@ onMounted(() => {
     <div class="relative z-10">
       <div class="max-w-4xl mx-auto px-4 py-8">
         <!-- Back button -->
-        <button
-          class="inline-flex items-center gap-2 text-sm text-text-primary/60 hover:text-accent-green transition-colors duration-200 mb-6
-                 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded"
-          @click="router.back()"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <div class="mb-6">
+          <AppButton
+            variant="ghost"
+            @click="router.back()"
           >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Back
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back
+          </AppButton>
+        </div>
 
         <!-- Loading skeleton -->
         <div
@@ -144,12 +146,10 @@ onMounted(() => {
           <p class="text-accent-red font-display text-lg mb-4">
             {{ error }}
           </p>
-          <RouterLink
-            to="/receiving"
-            class="text-accent-green hover:text-accent-green/80 transition-colors duration-200 font-display text-sm font-semibold
-                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-green focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary rounded px-2 py-1"
-          >
-            Return to Receiving
+          <RouterLink to="/receiving">
+            <AppButton variant="ghost">
+              Return to Receiving
+            </AppButton>
           </RouterLink>
         </div>
 
@@ -183,11 +183,11 @@ onMounted(() => {
             <h2 class="font-display text-sm font-semibold uppercase tracking-[0.2em] text-text-primary/40 mb-4">
               About Me
             </h2>
-            <div class="rounded-lg border border-border bg-bg-surface px-5 py-4">
+            <AppCard>
               <p class="font-data text-sm text-text-primary/80 leading-relaxed">
                 {{ character.bio }}
               </p>
-            </div>
+            </AppCard>
           </section>
 
           <TriforceRule />
@@ -198,22 +198,22 @@ onMounted(() => {
               Stats
             </h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="rounded-lg border border-border bg-bg-surface px-5 py-4">
+              <AppCard>
                 <dt class="font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50 mb-1">
                   Tenure
                 </dt>
                 <dd class="font-data text-sm text-text-primary">
                   Working at Gustave's Warehouse for {{ tenure }} years
                 </dd>
-              </div>
-              <div class="rounded-lg border border-border bg-bg-surface px-5 py-4">
+              </AppCard>
+              <AppCard>
                 <dt class="font-display text-xs font-semibold uppercase tracking-wider text-text-primary/50 mb-1">
                   Purchase Orders
                 </dt>
                 <dd class="font-data text-sm text-text-primary">
                   Has placed {{ poCount }} orders
                 </dd>
-              </div>
+              </AppCard>
             </div>
           </section>
         </template>
@@ -253,7 +253,7 @@ onMounted(() => {
 }
 
 /* Character portrait glow pulse */
-@media (prefers-reduced-motion: no-preference) {
+/* @media (prefers-reduced-motion: no-preference) {
   @keyframes glow-pulse {
     0%, 100% {
       box-shadow: 0 0 6px rgba(93, 187, 99, 0.2);
@@ -266,5 +266,5 @@ onMounted(() => {
   .portrait-glow {
     animation: glow-pulse 3.5s ease-in-out infinite;
   }
-}
+} */
 </style>
