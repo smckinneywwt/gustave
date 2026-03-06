@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter, RouterLink } from 'vue-router';
-import AppBadge from '../components/ui/AppBadge.vue';
+import AppTag from '../components/ui/AppTag.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import AppCard from '../components/ui/AppCard.vue';
 import TriforceRule from '../components/ui/TriforceRule.vue';
@@ -169,9 +169,7 @@ onMounted(() => {
                 {{ character.title }}
               </p>
               <div class="mt-3">
-                <AppBadge variant="info">
-                  {{ character.race }}
-                </AppBadge>
+                <AppTag>{{ character.race }}</AppTag>
               </div>
             </div>
           </AppCard>
